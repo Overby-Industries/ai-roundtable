@@ -151,3 +151,14 @@ def test_cli_output_is_valid_adv1(tmp_path):
 
 def test_default_agents_have_one_critic():
     assert sum(a.critic for a in DEFAULT_AGENTS) == 1
+
+
+def test_script_call_order_matches_session_order():
+    from roundtable.backends import script_call_order
+    backend = ScriptedBackend(SCRIPT)
+    run_session(REQ, backend, now=NOW)
+    flat = script_call_order(SCRIPT, REQ)
+    assert len(flat) == len(backend.calls)
+    kinds = [c[0] for c in backend.calls]
+    assert ["choice" in a or "issues" in a for a in flat] == [True] * len(flat)
+    assert [("issues" in a) for a in flat] == [k == "critique" for k in kinds]

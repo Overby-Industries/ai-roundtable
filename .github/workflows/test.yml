@@ -19,3 +19,23 @@ jobs:
       - run: python -m pytest -q
       - name: Offline roundtable smoke run (no LLM calls)
         run: python -m roundtable examples/dock-contention-request.json --script examples/scripts/dock-contention.json --now 2026-11-21T12:20:00Z
+
+  jac-walker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install jsonschema jaclang==0.16.7 byllm==0.6.19
+      - run: jac check jac/ai-walkers/*.jac jac/human-walkers/*.jac jac/multi-chat-node/*.jac jac/roundtable/*.jac
+        env:
+          PYTHONPATH: .
+      - name: Replay the example script through MockLLM (no API key, no LLM calls)
+        run: |
+          jac run jac/roundtable/roundtable_walker.jac > out.txt
+          grep -q '"recommendation": "swap"' out.txt
+        env:
+          PYTHONPATH: .
+          ROUNDTABLE_MOCK_SCRIPT: examples/scripts/dock-contention.json
+          ROUNDTABLE_NOW: "2026-11-21T12:20:00Z"
