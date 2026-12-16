@@ -77,3 +77,26 @@ class DefaultHoldingBackend:
     def vote(self, agent, request, proposals, critique):
         return {"choice": request["defaultChoice"], "rationale": "dry run",
                 "confidence": 0.0}
+
+
+def script_call_order(script: Mapping[str, Any], request: Request, rounds: int = 2,
+                      agents=None) -> List[Dict[str, Any]]:
+    """The answers in ``script`` flattened into the order a session asks for
+    them: each round's proposers, the critique after round 1, then every
+    participant's vote. Lets the Jac walker replay a script through byllm's
+    MockLLM, which hands out canned outputs in call order."""
+    from .agents import DEFAULT_AGENTS, select_participants
+
+    participants = select_participants(request["topic"], agents or DEFAULT_AGENTS)
+    proposers = [a for a in participants if not a.critic]
+    critic = next(a for a in participants if a.critic)
+    out: List[Dict[str, Any]] = []
+    for idx in range(rounds):
+        for a in proposers:
+            answers = script["propose"][a.role]
+            out.append(dict(answers[min(idx, len(answers) - 1)]))
+        if idx == 0:
+            out.append(dict(script["critique"][critic.role]))
+    for a in participants:
+        out.append(dict(script["vote"][a.role]))
+    return out

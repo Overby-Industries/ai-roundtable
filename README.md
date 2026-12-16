@@ -12,7 +12,7 @@ time-critical hazards (incoming debris, containment failure) are handled by
 a separate, deterministic Tier 0 policy instead, with no AI or human
 approval step in that loop.
 
-## Status: first roundtable engine, offline-tested; Jac walker not yet type-checked
+## Status: first roundtable engine, offline-tested in Python and Jac
 
 - **`roundtable/` (Python):** the session engine. It takes an ADV-1 advisory
   request, runs deliberation rounds, one critique phase and a vote, and
@@ -20,11 +20,11 @@ approval step in that loop.
   before it leaves. Agent calls sit behind a small backend interface, so the
   whole flow runs and is tested offline with scripted answers, with no API
   key and no LLM calls. Covered by `tests/test_roundtable.py` in CI.
-- **`jac/roundtable/roundtable.jac`:** the same session as a Jaseci graph
+- **`jac/roundtable/roundtable_walker.jac`:** the same session as a Jaseci graph
   (an `Agent` node per role linked to a `RoundtableSession` node), with
   byllm-backed agents. It reuses the Python package's rules for what counts.
-  It was written without jaclang installed and **has not been type-checked
-  yet** -- run `jac check` on it before relying on it.
+  CI type-checks it and replays the example script through byllm's MockLLM,
+  so the whole walker runs with no API key.
 - **`jac/ai-walkers/` etc.:** the original single-agent chat graph migrated
   from the earlier personal prototype (`ai-chat-network`), kept as a
   verified Jaseci reference.
@@ -94,6 +94,10 @@ No API key and no LLM calls; agents' answers come from a script:
 python -m roundtable examples/dock-contention-request.json \
     --script examples/scripts/dock-contention.json --now 2026-11-21T12:20:00Z
 python -m roundtable examples/dock-contention-request.json --dry-run   # every agent backs the default
+
+# the Jac walker, same script through byllm's MockLLM:
+PYTHONPATH=. ROUNDTABLE_MOCK_SCRIPT=examples/scripts/dock-contention.json \
+    ROUNDTABLE_NOW=2026-11-21T12:20:00Z jac run jac/roundtable/roundtable_walker.jac
 ```
 
 Exit code 2 means the request was rejected (not a deliberative ADV-1
@@ -124,4 +128,4 @@ if you know it, this is a good repo to help with.
 
 ## Fleet integration (ADV-1)
 
-The roundtable accepts non-urgent fleet questions as ADV-1 advisory requests and answers with a recommendation for human review. See `schemas/`, `examples/`, and `python tools/validate.py` (also checks cross-field rules like `defaultChoice` being a real option). Requests carry a `defaultChoice` that stands if no human approves in time, and recommendations are schema-locked to `requiresHumanApproval: true`. Producers: [`outpost-core`](https://github.com/Overby-Industries/outpost-core) today. The `roundtable` package consumes ADV-1 requests and produces ADV-1 recommendations; the Jac walker does the same but is not yet type-checked. **Not yet wired:** nothing returns a recommendation to the requesting node or an operator review queue yet.
+The roundtable accepts non-urgent fleet questions as ADV-1 advisory requests and answers with a recommendation for human review. See `schemas/`, `examples/`, and `python tools/validate.py` (also checks cross-field rules like `defaultChoice` being a real option). Requests carry a `defaultChoice` that stands if no human approves in time, and recommendations are schema-locked to `requiresHumanApproval: true`. Producers: [`outpost-core`](https://github.com/Overby-Industries/outpost-core) today. The `roundtable` package consumes ADV-1 requests and produces ADV-1 recommendations; the Jac walker does the same over a Jaseci graph. **Not yet wired:** nothing returns a recommendation to the requesting node or an operator review queue yet.

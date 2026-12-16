@@ -110,9 +110,9 @@ Built:
   offline. Because ADV-1 fixes the option set up front, "consolidate by
   similarity" is grouping by option id, and agents choose among the
   request's options instead of writing free-form proposals.
-- The same flow as a Jac walker, `jac/roundtable/roundtable.jac`, with
-  `Agent` and `RoundtableSession` nodes and byllm agents. Not yet
-  type-checked with `jac check`.
+- The same flow as a Jac walker, `jac/roundtable/roundtable_walker.jac`, with
+  `Agent` and `RoundtableSession` nodes and byllm agents. Type-checked
+  and replayed offline through byllm's MockLLM in CI.
 - Step 5 as a deterministic packet: the ADV-1 recommendation's summary,
   risks (critique issues, the winning proposal's risks, dissenting votes,
   dropped answers) and next actions are assembled from the votes and the
