@@ -102,11 +102,29 @@ not a final answer.
   community-gamification features (contributors, badges, awards). Neither
   is relevant to fleet decision support.
 
-## Not built yet
+## What's built, and what isn't
 
-Everything in this document. The current `.jac` code in this repo (see
-`jac/`) is the migrated prototype's simpler single-agent chat graph --
-useful as a working Jaseci reference and a base to build on, but it does
-not implement `RoundtableSession`, multi-round deliberation, critique, or
-voting. That's the next phase of work, not something this repo claims to
-already do.
+Built:
+
+- The flow above, steps 1 to 4, in `roundtable/session.py`, tested
+  offline. Because ADV-1 fixes the option set up front, "consolidate by
+  similarity" is grouping by option id, and agents choose among the
+  request's options instead of writing free-form proposals.
+- The same flow as a Jac walker, `jac/roundtable/roundtable.jac`, with
+  `Agent` and `RoundtableSession` nodes and byllm agents. Not yet
+  type-checked with `jac check`.
+- Step 5 as a deterministic packet: the ADV-1 recommendation's summary,
+  risks (critique issues, the winning proposal's risks, dissenting votes,
+  dropped answers) and next actions are assembled from the votes and the
+  critique, not written by an LLM.
+
+Not built yet:
+
+- An LLM-written human briefing (`exec_summary`, `comm_plan`) on top of the
+  deterministic packet.
+- Per-agent provider/model selection in the Jac walker (every agent uses
+  one model for now), and a typed `participates` edge.
+- Returning the recommendation to the requester or an operator review
+  queue, and the review timeout policy (still open in
+  `ai-advisory-layer-draft.md`).
+- A reviewed, final set of roles.

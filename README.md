@@ -12,14 +12,24 @@ time-critical hazards (incoming debris, containment failure) are handled by
 a separate, deterministic Tier 0 policy instead, with no AI or human
 approval step in that loop.
 
-## Status: early -- working chat graph, roundtable not yet built
+## Status: first roundtable engine, offline-tested; Jac walker not yet type-checked
 
-What exists today is a working Jaseci graph migrated from an earlier
-personal prototype (`ai-chat-network`): a walker that picks one LLM provider
-and holds a single-agent conversation through a small node graph. It's a
-correct, verified Jaseci program, and it's a genuinely useful base to build
-from -- but it is **not yet** the multi-agent roundtable (multiple agents,
-deliberation rounds, critique, voting) that this repo exists to build.
+- **`roundtable/` (Python):** the session engine. It takes an ADV-1 advisory
+  request, runs deliberation rounds, one critique phase and a vote, and
+  returns an ADV-1 recommendation that is validated against the schema
+  before it leaves. Agent calls sit behind a small backend interface, so the
+  whole flow runs and is tested offline with scripted answers, with no API
+  key and no LLM calls. Covered by `tests/test_roundtable.py` in CI.
+- **`jac/roundtable/roundtable.jac`:** the same session as a Jaseci graph
+  (an `Agent` node per role linked to a `RoundtableSession` node), with
+  byllm-backed agents. It reuses the Python package's rules for what counts.
+  It was written without jaclang installed and **has not been type-checked
+  yet** -- run `jac check` on it before relying on it.
+- **`jac/ai-walkers/` etc.:** the original single-agent chat graph migrated
+  from the earlier personal prototype (`ai-chat-network`), kept as a
+  verified Jaseci reference.
+
+The agent roles are still the design doc's unreviewed starting set.
 
 See [`docs/roundtable-design.md`](docs/roundtable-design.md) for the target
 architecture and what's left to build.
@@ -27,7 +37,10 @@ architecture and what's left to build.
 ## What's here
 
 ```
+roundtable/            # session engine: request checks, rounds, critique,
+                        # vote, tally, ADV-1 packet; `python -m roundtable`
 jac/
+  roundtable/          # the roundtable as a Jaseci graph with byllm agents
   ai-walkers/          # one walker per LLM provider (groq, anthropic, openai,
                         # together, ollama, huggingface) -- each delegates a
                         # response to that provider via Jac's `by <provider>()`
@@ -36,6 +49,7 @@ jac/
   multi-chat-node/      # small node/edge graph example (many-to-one topology)
 docs/
   roundtable-design.md  # target architecture for the actual roundtable
+examples/scripts/      # canned agent answers for offline runs
 ```
 
 Only the Jaseci/Jac engine came over from the original prototype. Its
@@ -72,6 +86,32 @@ jac check jac/ai-walkers/ai_walker_groq.jac   # type-check, no API key needed
 jac run jac/ai-walkers/ai_walker_groq.jac     # actually chat -- needs GROQ_API_KEY
 ```
 
+## Running a roundtable offline
+
+No API key and no LLM calls; agents' answers come from a script:
+
+```bash
+python -m roundtable examples/dock-contention-request.json \
+    --script examples/scripts/dock-contention.json --now 2026-11-21T12:20:00Z
+python -m roundtable examples/dock-contention-request.json --dry-run   # every agent backs the default
+```
+
+Exit code 2 means the request was rejected (not a deliberative ADV-1
+request, or its `decideBy` has passed). Exit code 3 means the roundtable
+could not reach a sound answer (fewer than a majority of agents cast a valid
+vote), so the request's `defaultChoice` stands.
+
+How a session decides:
+
+- An agent answer that names anything other than one of the request's
+  options, or gives a confidence outside 0..1, is dropped and listed in the
+  recommendation's `risks`. It never becomes the recommendation.
+- An agent that errors (for example a provider outage) is one agent short,
+  also listed in `risks`; the session carries on.
+- Most votes wins. A tie that includes the `defaultChoice` keeps the
+  default: a split roundtable is not a reason to change anything.
+- `requiresHumanApproval` is always true; the packet is a proposal.
+
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
@@ -84,4 +124,4 @@ if you know it, this is a good repo to help with.
 
 ## Fleet integration (ADV-1)
 
-The roundtable accepts non-urgent fleet questions as ADV-1 advisory requests and answers with a recommendation for human review. See `schemas/`, `examples/`, and `python tools/validate.py` (also checks cross-field rules like `defaultChoice` being a real option). Requests carry a `defaultChoice` that stands if no human approves in time, and recommendations are schema-locked to `requiresHumanApproval: true`. Producers: [`outpost-core`](https://github.com/Overby-Industries/outpost-core) today. **Not yet wired:** the Jac engine does not consume ADV-1 requests; the schemas fix that work's target.
+The roundtable accepts non-urgent fleet questions as ADV-1 advisory requests and answers with a recommendation for human review. See `schemas/`, `examples/`, and `python tools/validate.py` (also checks cross-field rules like `defaultChoice` being a real option). Requests carry a `defaultChoice` that stands if no human approves in time, and recommendations are schema-locked to `requiresHumanApproval: true`. Producers: [`outpost-core`](https://github.com/Overby-Industries/outpost-core) today. The `roundtable` package consumes ADV-1 requests and produces ADV-1 recommendations; the Jac walker does the same but is not yet type-checked. **Not yet wired:** nothing returns a recommendation to the requesting node or an operator review queue yet.
