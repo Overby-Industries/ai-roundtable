@@ -1,0 +1,25 @@
+{
+  "_comment": "Canned agent answers for examples/dock-contention-request.json, for offline runs of python -m roundtable. Not an ADV-1 packet.",
+  "propose": {
+    "Logistics Officer": [
+      { "choice": "swap", "rationale": "B carries propellant the depot needs before the next eclipse", "risks": [], "confidence": 0.6 },
+      { "choice": "swap", "rationale": "Propellant first; A can wait 90 s with no mission impact", "risks": [], "confidence": 0.7 }
+    ],
+    "Resource Economist": [
+      { "choice": "swap", "rationale": "Avoids eclipse power draw at the depot", "risks": ["Swap costs A 90 s of idle time"], "confidence": 0.8 }
+    ]
+  },
+  "critique": {
+    "Safety Officer": {
+      "issues": ["B's arrival ETA is less certain than A's"],
+      "test_matrix": [
+        { "case": "B arrives late", "risk": "port P0 sits idle while A waits", "mitigation": "Revert to A first if B's ETA slips past A's arrival" }
+      ]
+    }
+  },
+  "vote": {
+    "Logistics Officer": { "choice": "swap", "rationale": "Propellant first", "confidence": 0.7 },
+    "Safety Officer": { "choice": "default", "rationale": "B's ETA is less certain", "confidence": 0.5 },
+    "Resource Economist": { "choice": "swap", "rationale": "Avoids eclipse power draw", "confidence": 0.8 }
+  }
+}

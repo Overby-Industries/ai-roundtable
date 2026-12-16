@@ -17,3 +17,5 @@ jobs:
       - run: pip install pytest jsonschema
       - run: python tools/validate.py
       - run: python -m pytest -q
+      - name: Offline roundtable smoke run (no LLM calls)
+        run: python -m roundtable examples/dock-contention-request.json --script examples/scripts/dock-contention.json --now 2026-11-21T12:20:00Z
